@@ -78,10 +78,31 @@
     });
   }
 
-  root.classList.add('js');
-  // Opened with a slide number in the address (#5): go there before the first count,
-  // otherwise counting slide 1 would wipe the number from the address.
-  var start = parseInt(location.hash.slice(1), 10);
-  if (start >= 1 && start <= total) deck.scrollTop = slides[start - 1].offsetTop;
-  measure();
+  function start() {
+    root.classList.add('js');
+    // Opened with a slide number in the address (#5): go there before the first count,
+    // otherwise counting slide 1 would wipe the number from the address.
+    var wanted = parseInt(location.hash.slice(1), 10);
+    if (wanted >= 1 && wanted <= total) deck.scrollTop = slides[wanted - 1].offsetTop;
+    measure();
+  }
+
+  // On a slow connection Safari can run this file before the stylesheet is applied.
+  // Slides have no size yet at that point, so wait for the styles before the first count.
+  function styled() {
+    return getComputedStyle(deck).position === 'fixed';
+  }
+  var started = false;
+  function startOnce() {
+    if (started) return;
+    started = true;
+    start();
+  }
+  function waitForStyles() {
+    if (started) return;
+    if (styled()) startOnce();
+    else requestAnimationFrame(waitForStyles);
+  }
+  window.addEventListener('load', startOnce);
+  waitForStyles();
 })();

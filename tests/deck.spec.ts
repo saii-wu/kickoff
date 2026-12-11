@@ -24,9 +24,17 @@ const TITLES = [
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
+/** The page is ready to measure once the stylesheet is applied and the three fonts are in. */
+async function settle(page: Page) {
+  await expect(page.locator('#deck')).toHaveCSS('position', 'fixed');
+  await page.evaluate(() =>
+    Promise.all(['600 16px Geist', '400 16px Geist', '500 16px "Geist Mono"'].map((font) => document.fonts.load(font))),
+  );
+}
+
 async function open(page: Page) {
   await page.goto('./');
-  await page.evaluate(() => document.fonts.ready);
+  await settle(page);
   await expect(page.locator('#count')).toHaveText(`01 / ${TOTAL}`);
 }
 
@@ -131,6 +139,18 @@ test('counter and progress follow the slide', async ({ page }) => {
 
 test('a link with a slide number opens on that slide', async ({ page }) => {
   await page.goto('./#13');
+  await expect(page.locator('#count')).toHaveText(`13 / ${TOTAL}`);
+  await expect(page.getByRole('heading', { name: 'What happens next' })).toBeInViewport();
+});
+
+test('a link with a slide number still works when the stylesheet arrives late', async ({ page }) => {
+  // On a slow connection the script can run before the stylesheet is applied.
+  await page.route('**/styles.css', async (route) => {
+    await new Promise((done) => setTimeout(done, 600));
+    await route.continue();
+  });
+  await page.goto('./#13');
+  await settle(page);
   await expect(page.locator('#count')).toHaveText(`13 / ${TOTAL}`);
   await expect(page.getByRole('heading', { name: 'What happens next' })).toBeInViewport();
 });
