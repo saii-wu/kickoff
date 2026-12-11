@@ -1,0 +1,891 @@
+@font-face {
+  font-family: 'Geist';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('fonts/geist-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Geist';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('fonts/geist-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('fonts/geist-mono-latin-wght-normal.woff2') format('woff2-variations');
+}
+
+:root {
+  --ink: #0b0c10;
+  --paper: #f4f4f6;
+  --indigo: #3d3bf3;
+  --indigo-light: #8b8aff;
+  --spark: #c8f25a;
+  --muted: #9a9ca6;
+  --line: rgba(244, 244, 246, 0.16);
+  --line-strong: rgba(244, 244, 246, 0.34);
+  --panel: rgba(244, 244, 246, 0.07);
+  --grid: rgba(244, 244, 246, 0.035);
+  /* Team colours: fills, bars, dots and chips only. Text on them is always Ink. */
+  --sky: #4cc9f0;
+  --mint: #3ddc97;
+  --amber: #ffc53d;
+  --coral: #ff6b8b;
+  --pad: 24px;
+  --head-h: 56px;
+  --gap: clamp(12px, 3.2vh, 36px);
+  /* Reading size: grows with the width of the phone, never below 18px. */
+  --fs: clamp(18px, 4.9vw, 21px);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --font: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  background: var(--ink);
+  color: var(--paper);
+  font: 400 17px/1.45 var(--font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The 32px blueprint grid from the SAII site. It stays put while the slides move over it. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+::selection {
+  background: var(--indigo);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--indigo-light);
+  outline-offset: 3px;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+h1,
+h2,
+h3,
+strong {
+  font-weight: 600;
+}
+img,
+svg {
+  display: block;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.nb {
+  white-space: nowrap;
+}
+
+.mono {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* ---------- Top bar ---------- */
+
+.top {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: calc(var(--head-h) + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) max(var(--pad), calc((100% - 520px) / 2)) 0;
+  pointer-events: none;
+}
+/* With the script running the bar is opaque, so a slide passing under it never shows through the counter. */
+.js .top {
+  background: var(--ink);
+}
+.top-logo {
+  width: 51px;
+  height: 22px;
+  color: var(--paper);
+  transition: opacity 0.25s ease;
+}
+/* The cover carries the big logo, the small one would only repeat it. */
+.js[data-slide='1'] .top-logo {
+  opacity: 0;
+}
+
+.progress {
+  display: none;
+  gap: 3px;
+  align-items: center;
+  height: 22px;
+}
+.js .progress {
+  display: flex;
+}
+.progress i {
+  display: block;
+  width: 4px;
+  height: 12px;
+  border-radius: 1px;
+  background: rgba(244, 244, 246, 0.2);
+  transition:
+    background-color 0.3s ease,
+    height 0.4s var(--ease);
+}
+.progress i.done {
+  background: var(--paper);
+}
+.progress i.now {
+  background: var(--indigo);
+  height: 22px;
+}
+
+.count {
+  justify-self: end;
+  font: 500 16px/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+/* ---------- Deck ---------- */
+
+.deck {
+  position: fixed;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.slide {
+  position: relative;
+  /* The deck is pinned to the visible viewport, so its height is the small viewport height. */
+  height: 100%;
+  height: 100svh;
+  max-height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  /* A slide that grows past the screen (the open rule list) scrolls inside itself. */
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: calc(var(--head-h) + env(safe-area-inset-top) + var(--gap)) max(var(--pad), calc((100% - 520px) / 2))
+    calc(var(--gap) + env(safe-area-inset-bottom));
+}
+
+/* Static slide number: the counter when the script has not run. */
+.num {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 20px);
+  right: max(var(--pad), calc((100% - 520px) / 2));
+  font: 500 16px/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.js .num {
+  display: none;
+}
+
+.title {
+  font-size: clamp(30px, 8.6vw, 40px);
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.title.big {
+  font-size: clamp(52px, 15vw, 76px);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.body {
+  font-size: var(--fs);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.soft {
+  color: var(--muted);
+}
+
+/* Spare height on tall phones: a third goes between the title and the content, the rest stays below. */
+.slide > .title + * {
+  margin-top: auto;
+}
+.slide > :last-child {
+  margin-bottom: auto;
+}
+.slide::after {
+  content: '';
+  margin-top: calc(var(--gap) * -1);
+  margin-bottom: auto;
+}
+
+.centered .stack {
+  margin-block: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+/* ---------- 01 Cover ---------- */
+
+.cover-logo {
+  flex: none;
+  width: clamp(132px, 40vw, 176px);
+  aspect-ratio: 1707 / 742;
+  color: var(--paper);
+}
+.marks {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  color: var(--paper);
+}
+.cover h1 {
+  font-size: clamp(68px, 21vw, 104px);
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  margin-left: -0.04em;
+}
+.cover-date {
+  margin-top: 14px;
+  font-size: 16px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+.swipe {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 4px;
+  font-size: 16px;
+  color: var(--muted);
+}
+.swipe i {
+  display: block;
+  width: 4px;
+  height: 20px;
+  border-radius: 1px;
+  background: var(--indigo);
+  animation: nudge 1.8s var(--ease) infinite;
+}
+@keyframes nudge {
+  0%,
+  55%,
+  100% {
+    transform: translateY(3px);
+  }
+  25% {
+    transform: translateY(-5px);
+  }
+}
+
+/* ---------- 02 Mission ---------- */
+
+.statement {
+  padding: clamp(18px, 4.2vh, 44px) 20px;
+  border-radius: 20px;
+  background: var(--indigo);
+  color: #fff;
+  font-size: clamp(23px, 6.9vw, 32px);
+  font-weight: 600;
+  line-height: 1.16;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+/* ---------- People ---------- */
+
+.avatar {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--av, 72px);
+  height: var(--av, 72px);
+  border-radius: 50%;
+  overflow: hidden;
+  background: #23242c;
+  color: var(--paper);
+}
+/* Initials show only when the photo is missing. */
+.avatar::before {
+  content: attr(data-initials);
+  font-size: max(16px, calc(var(--av, 72px) * 0.34));
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------- 03 Who runs SAII ---------- */
+
+.org {
+  --av: clamp(64px, 12.5vh, 120px);
+  display: flex;
+  flex-direction: column;
+}
+.org-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.person strong {
+  margin-top: 8px;
+  font-size: 19px;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+.role {
+  font-size: 16px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+/* Indigo marks the club level: the presidents. */
+.person.lead .avatar {
+  box-shadow:
+    0 0 0 3px var(--ink),
+    0 0 0 6px var(--indigo);
+}
+
+/* Bracket under the presidents, trunk, bracket over the vice presidents. */
+.org-join {
+  width: 50%;
+  margin: 8px auto;
+}
+.org-join i {
+  display: block;
+  height: clamp(8px, 1.6vh, 18px);
+  border: 1.5px solid var(--line-strong);
+}
+.org-join i:first-child {
+  border-top: 0;
+  border-radius: 0 0 10px 10px;
+}
+.org-join i:nth-child(2) {
+  width: 0;
+  margin: 0 auto;
+  border-width: 0 0 0 1.5px;
+}
+.org-join i:last-child {
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+}
+
+.advisor {
+  --av: 60px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: var(--gap);
+  padding: 12px 16px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 20px;
+}
+.advisor strong {
+  display: block;
+  font-size: 19px;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+.advisor .role {
+  display: block;
+  margin-top: 2px;
+}
+
+/* ---------- 04 Four teams ---------- */
+
+.teams {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.team-card {
+  --av: 32px;
+  display: flex;
+  flex-direction: column;
+  min-height: clamp(128px, 23vh, 230px);
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--team);
+  color: var(--ink);
+}
+.team-card h3 {
+  font-size: clamp(23px, 6.6vw, 28px);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+.team-card p {
+  margin-top: 4px;
+  font-size: 16px;
+  line-height: 1.25;
+}
+.team-card .team-lead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+  font-weight: 500;
+}
+
+/* ---------- 05-08 Team slides ---------- */
+
+.team {
+  gap: calc(var(--gap) * 0.8);
+}
+
+.team-head {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  /* Short phones keep the block compact, tall ones turn it into a field of colour. */
+  min-height: clamp(110px, calc(60vh - 280px), 280px);
+  padding: clamp(16px, 2.6vh, 24px) 20px;
+  border-radius: 20px;
+  background: var(--team);
+  color: var(--ink);
+}
+.team-head h2 {
+  font-size: clamp(44px, 13vw, 64px);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.team-head p {
+  margin-top: 10px;
+  font-size: var(--fs);
+  line-height: 1.3;
+  font-weight: 500;
+  text-wrap: pretty;
+}
+
+.youd h3 {
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  margin-bottom: 8px;
+}
+.dots li {
+  position: relative;
+  padding: clamp(5px, 0.9vh, 9px) 0 clamp(5px, 0.9vh, 9px) 22px;
+  font-size: var(--fs);
+  line-height: 1.35;
+}
+.dots li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: calc(clamp(5px, 0.9vh, 9px) + 0.42em);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--team);
+}
+
+.flow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 6px;
+}
+.flow li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.flow span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  font-size: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.flow li:not(:last-child)::after {
+  content: '';
+  width: 16px;
+  height: 16px;
+  background: var(--team);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 10h12M11 5l5 5-5 5' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 10h12M11 5l5 5-5 5' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+/* ---------- 09 Partners ---------- */
+
+.partner {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 20px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.partner img {
+  width: clamp(120px, 22vh, 210px);
+  height: auto;
+}
+.partner strong {
+  display: block;
+  font-size: 22px;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+.partner span {
+  display: block;
+  margin-top: 4px;
+  font-size: 16px;
+  color: #55575f;
+}
+.pipeline {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.pipeline i {
+  display: block;
+  height: clamp(56px, 11vh, 120px);
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 20px;
+}
+.pipeline p {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+  font-size: var(--fs);
+  color: var(--muted);
+}
+
+/* ---------- 10 Built so far ---------- */
+
+.shot {
+  flex: 1 1 0;
+  min-height: 96px;
+  width: 100%;
+  border-radius: 20px;
+  object-fit: cover;
+  object-position: 50% 35%;
+  background: #23242c;
+}
+.facts li {
+  padding: 3px 0;
+  font-size: var(--fs);
+  line-height: 1.35;
+  font-weight: 500;
+}
+
+.links {
+  display: grid;
+  gap: 8px;
+}
+.links a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 14px 8px 16px;
+  border-radius: 14px;
+  background: var(--panel);
+  transition:
+    transform 0.09s ease,
+    background-color 0.15s ease;
+}
+.links a:active {
+  transform: scale(0.98);
+  background: rgba(244, 244, 246, 0.12);
+}
+.links strong {
+  font-size: 17px;
+}
+.links span {
+  margin-left: auto;
+  font-size: 16px;
+  color: var(--muted);
+}
+.links svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--paper);
+}
+/* Long addresses sit under the label instead of beside it. */
+.links.tall a {
+  flex-wrap: wrap;
+  gap: 0 10px;
+  min-height: 68px;
+  padding-block: 12px;
+}
+.links.tall strong {
+  flex: 1;
+  order: 1;
+}
+.links.tall svg {
+  order: 2;
+}
+.links.tall span {
+  order: 3;
+  flex-basis: 100%;
+  margin-left: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- 11 What's in it for you ---------- */
+
+.honest {
+  font-size: clamp(21px, 6vw, 26px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.gets {
+  border-top: 1px solid var(--line);
+}
+.gets li {
+  position: relative;
+  padding: clamp(8px, 2vh, 22px) 0 clamp(8px, 2vh, 22px) 28px;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs);
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+/* The two strokes of the logo as the list mark. */
+.gets li::before,
+.gets li::after {
+  content: '';
+  position: absolute;
+  top: calc(clamp(8px, 2vh, 22px) + 0.2em);
+  width: 4px;
+  height: 0.9em;
+  border-radius: 1px;
+}
+.gets li::before {
+  left: 0;
+  background: var(--paper);
+}
+.gets li::after {
+  left: 8px;
+  background: var(--indigo);
+}
+.time {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--panel);
+  font-size: var(--fs);
+  line-height: 1.35;
+  font-weight: 500;
+}
+
+/* ---------- 12 How we work, 13 What happens next ---------- */
+
+.principles,
+.steps {
+  border-top: 1px solid var(--line);
+}
+.principles li,
+.steps li {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: clamp(10px, 2.6vh, 28px) 0;
+  border-bottom: 1px solid var(--line);
+}
+.principles .mono,
+.steps .mono {
+  flex: none;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.principles strong,
+.steps strong {
+  font-size: clamp(21px, 5.9vw, 27px);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.rules {
+  scroll-margin-top: calc(var(--head-h) + env(safe-area-inset-top) + 12px);
+}
+.rules summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 22px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 2px var(--paper);
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.09s ease;
+}
+.rules summary::-webkit-details-marker {
+  display: none;
+}
+.rules summary:active {
+  transform: scale(0.98);
+}
+.rules summary svg {
+  width: 20px;
+  height: 20px;
+  transition: transform 0.3s var(--ease);
+}
+.rules[open] summary svg {
+  transform: rotate(180deg);
+}
+.rule-list {
+  counter-reset: rule;
+  padding: 8px 0 4px;
+}
+.rule-list li {
+  counter-increment: rule;
+  position: relative;
+  padding: 12px 0 12px 40px;
+  border-bottom: 1px solid var(--line);
+  font-size: 17px;
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+.rule-list li:last-child {
+  border-bottom: 0;
+}
+.rule-list li::before {
+  content: counter(rule, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 13px;
+  font: 500 16px/1.5 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+/* ---------- 14 Apply ---------- */
+
+.apply {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: clamp(64px, 11vh, 88px);
+  padding: 0 28px;
+  border-radius: 999px;
+  background: var(--spark);
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  transition: transform 0.09s ease;
+}
+.apply:active {
+  transform: scale(0.97);
+}
+.apply svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* ---------- 15 Questions ---------- */
+
+.duo {
+  --av: 64px;
+  display: flex;
+}
+.duo .avatar {
+  box-shadow: 0 0 0 3px var(--ink);
+}
+.duo .avatar + .avatar {
+  margin-left: -14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

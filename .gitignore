@@ -1,0 +1,8 @@
+node_modules/
+screenshots/
+test-results/
+playwright-report/
+.DS_Store
+# Source portraits stay on the laptop. The page uses the cropped WebP copies in site/photos.
+/photos/
+.claude/settings.local.json

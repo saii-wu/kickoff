@@ -1,0 +1,14 @@
+{
+  "name": "saii-kickoff",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SAII kick-off deck: one static page of full-screen slides for phones",
+  "type": "module",
+  "scripts": {
+    "serve": "node scripts/serve.mjs",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
+  }
+}
