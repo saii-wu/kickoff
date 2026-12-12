@@ -235,7 +235,24 @@ test('team colours are fills with Ink text, never text colours', async ({ page }
       fills: all.filter((el) => colours.includes(getComputedStyle(el).backgroundColor) && el.textContent!.trim() !== '').length,
     };
   }, team);
-  expect(result).toEqual({ colouredText: 0, fillsWithoutInk: 0, fills: 8 });
+  // 4 team cards, 4 team headers and 2 goal dates on each of the 4 team slides.
+  expect(result).toEqual({ colouredText: 0, fillsWithoutInk: 0, fills: 16 });
+});
+
+test('team slides list goals, overview slides stay short', async ({ page }) => {
+  await open(page);
+  for (const n of [5, 6, 7, 8]) {
+    const goals = page.locator(`[id="${n}"] .goals`);
+    await expect(goals.getByRole('heading', { name: 'Goals' })).toHaveCount(1);
+    await expect(goals.locator('li')).toHaveCount(2);
+  }
+  // Slide 4 is names and leads only, slide 9 shows real partners only.
+  await expect(page.locator('[id="4"] .team-card')).toHaveCount(4);
+  await expect(page.locator('[id="4"] .team-card > *')).toHaveCount(8);
+  await expect(page.locator('[id="4"] .body')).toHaveCount(0);
+  await expect(page.locator('[id="3"] .advisor .role')).toHaveText('Advisor');
+  await expect(page.locator('[id="9"] .partner')).toHaveCount(1);
+  await expect(page.locator('[id="9"] [aria-hidden="true"]')).toHaveCount(0);
 });
 
 test('a missing photo falls back to initials', async ({ page }) => {
