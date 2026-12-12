@@ -102,10 +102,21 @@ test('every slide fits the screen: nothing cut off, nothing overlapping, text fr
     await goTo(page, n);
     await expect(page.locator(`[id="${n}"] h1, [id="${n}"] h2`).first()).toHaveText(TITLES[n - 1]);
     for (const problem of await inspect(page, n)) failures.push(`slide ${pad(n)}: ${problem}`);
+  }
+  expect(failures).toEqual([]);
+
+  // Each screenshot starts from a fresh load of that slide: after a screenshot, Playwright's WebKit
+  // can stop honouring scroll positions set from script, and the next slides would be shot off-screen.
+  for (let n = 1; n <= TOTAL; n++) {
+    await page.goto(`./?shot=${n}#${n}`);
+    await settle(page);
+    await expect(page.locator('#count')).toHaveText(`${pad(n)} / ${TOTAL}`);
+    await expect
+      .poll(() => page.evaluate((id) => Math.round(document.getElementById(id)!.getBoundingClientRect().top), String(n)))
+      .toBe(0);
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     await page.screenshot({ path: `screenshots/${testInfo.project.name}/${pad(n)}.png` });
   }
-  expect(failures).toEqual([]);
 });
 
 test('page never scrolls sideways', async ({ page }) => {
