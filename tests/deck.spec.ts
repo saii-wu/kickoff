@@ -226,7 +226,7 @@ test('Spark is used once, on the Apply button', async ({ page }) => {
 
 test('team colours are fills with Ink text, never text colours', async ({ page }) => {
   await open(page);
-  const team = ['rgb(76, 201, 240)', 'rgb(61, 220, 151)', 'rgb(255, 197, 61)', 'rgb(255, 107, 139)'];
+  const team = ['rgb(11, 147, 240)', 'rgb(12, 191, 118)', 'rgb(255, 170, 0)', 'rgb(255, 63, 130)'];
   const result = await page.evaluate((colours) => {
     const all = [...document.querySelectorAll<HTMLElement>('.deck *')];
     return {
@@ -235,7 +235,7 @@ test('team colours are fills with Ink text, never text colours', async ({ page }
       fills: all.filter((el) => colours.includes(getComputedStyle(el).backgroundColor) && el.textContent!.trim() !== '').length,
     };
   }, team);
-  // 4 team cards, 4 team headers and 2 goal dates on each of the 4 team slides.
+  // 4 team rows, 4 team headers and 2 goal dates on each of the 4 team slides.
   expect(result).toEqual({ colouredText: 0, fillsWithoutInk: 0, fills: 16 });
 });
 
@@ -247,12 +247,41 @@ test('team slides list goals, overview slides stay short', async ({ page }) => {
     await expect(goals.locator('li')).toHaveCount(2);
   }
   // Slide 4 is names and leads only, slide 9 shows real partners only.
-  await expect(page.locator('[id="4"] .team-card')).toHaveCount(4);
-  await expect(page.locator('[id="4"] .team-card > *')).toHaveCount(8);
+  await expect(page.locator('[id="4"] .team-row')).toHaveCount(4);
+  await expect(page.locator('[id="4"] .team-row > *')).toHaveCount(8);
   await expect(page.locator('[id="4"] .body')).toHaveCount(0);
   await expect(page.locator('[id="3"] .advisor .role')).toHaveText('Advisor');
   await expect(page.locator('[id="9"] .partner')).toHaveCount(1);
   await expect(page.locator('[id="9"] [aria-hidden="true"]')).toHaveCount(0);
+});
+
+test('names and wording match the latest edits', async ({ page }) => {
+  await open(page);
+  const text = await page.locator('#deck').innerText();
+  expect(text).not.toMatch(/\bDima\b/);
+  await expect(page.locator('[id="3"] .person.lead strong')).toHaveText(['Vladimir', 'Dmitry']);
+  await expect(page.locator('[id="4"] .team-row p')).toHaveText(['Lead Vladimir', 'Lead Dmitry', 'Lead Danya', 'Lead Artyom']);
+  await expect(page.locator('[id="10"] .facts')).toContainText('50+ guests');
+  await expect(page.locator('[id="10"] .links strong')).toContainText(['Social media (visibility)']);
+  const gets = page.locator('[id="11"] .gets li');
+  await expect(gets).toHaveCount(4);
+  await expect(gets.nth(1)).toHaveText('Real experience');
+  await expect(page.locator('[id="11"]')).not.toContainText(/certificate/i);
+  await expect(gets.nth(2)).toHaveText('Contacts and connections (for instance at the AI:AT hub and partner companies)');
+  expect(text).not.toMatch(/reference/i);
+});
+
+test('slide 4: each lead photo is a square as tall as its team row', async ({ page }) => {
+  await open(page);
+  await goTo(page, 4);
+  const sizes = await page.locator('[id="4"] .team-row').evaluateAll((rows) =>
+    rows.map((row) => {
+      const r = row.getBoundingClientRect();
+      const a = row.querySelector('.avatar')!.getBoundingClientRect();
+      return { row: Math.round(r.height), w: Math.round(a.width), h: Math.round(a.height), right: Math.round(r.right - a.right) };
+    }),
+  );
+  for (const s of sizes) expect(s).toEqual({ row: s.row, w: s.row, h: s.row, right: 0 });
 });
 
 test('a missing photo falls back to initials', async ({ page }) => {
